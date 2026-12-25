@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Sabías que...?</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --amarillo:#FFF6CC; --bordo:#6E1832; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ font-family:'EB Garamond', Georgia, serif; background:var(--amarillo); color:#3A1420;
+        min-height:100vh; display:flex; justify-content:center; align-items:flex-start; padding:20px 14px; font-size:20px; line-height:1.45; }
+  main{ width:100%; max-width:440px; background:#FFFDF5; border-radius:16px; overflow:hidden; box-shadow:0 6px 20px #6E183222; }
+  /* Doble borde: bordó por fuera (fijo) y una segunda línea según la categoría */
+  header{ margin:12px 12px 0; padding:4px; background:#FFFDF5; border:3px solid var(--bordo); border-radius:14px; }
+  header div{ padding:10px; text-align:center; color:var(--bordo); border:4px solid #F5D84E; border-radius:8px; }
+  header h1{ font-size:30px; }
+  header p{ font-size:17px; color:#3A1420; }
+  section{ padding:22px; }
+  h2{ font-size:24px; color:var(--bordo); margin-bottom:14px; line-height:1.25; }
+  section p{ margin-bottom:12px; }
+  button, .boton{ display:block; width:100%; margin-top:12px; padding:13px; font:600 20px 'EB Garamond', Georgia, serif;
+          border-radius:10px; border:2px solid var(--bordo); background:#FFFDF5; color:var(--bordo); cursor:pointer; text-align:center; text-decoration:none; }
+  .principal{ background:var(--bordo); color:#FFF6CC; }
+</style>
+</head>
+<body>
+<main>
+  <header><div id="recuadro"><h1>¿Sabías que...?</h1><p id="fecha"></p></div></header>
+  <section id="pantalla"></section>
+</main>
+
+<script>
+// ===== CONFIGURACIÓN =====
+// Día en que sale el tema 1.
+// Formato: año, mes (enero = 0), día
+const FECHA_INICIO = new Date(2026, 11, 24);
+
+// Color de la segunda línea del recuadro según la categoría
+const COLORES = {
+  "Matemática":"#F5D84E", "Ciencia":"#FAD99B", "Historia":"#F6C19F", "Finanzas personales":"#EFA7A0",
+  "Geografía":"#DD8C97", "Cine":"#A8485F", "Relajación":"#F4C6CF"
+};
+
+// ===== TEMAS (para agregar uno, copiá un bloque y ponelo al final) =====
+// e: emoji, c: categoría, t: gancho, x: párrafos, q: pregunta, o: opciones,
+// ok: posición de la correcta (0, 1 o 2), why: explicación, url: leer más
+const TEMAS = [
+ {
+  "e": "🔢",
+  "c": "Matemática",
+  "t": "¿Sabías que π aparece en todo círculo, sin importar su tamaño?",
+  "x": [
+   "Pi (π) es uno de los números más conocidos de la matemática. Representa la relación entre la longitud de una circunferencia y su diámetro.",
+   "Si medís el borde de una taza circular y dividís esa medida entre el diámetro, obtendrás aproximadamente 3,14.",
+   "Lo sorprendente es que da igual si medís una moneda, una rueda de bicicleta o una piscina circular: esa relación siempre es la misma.",
+   "Además, π tiene infinitas cifras decimales que no se repiten siguiendo un patrón periódico."
+  ],
+  "q": "¿Cuánto vale aproximadamente π?",
+  "o": [
+   "2,14",
+   "3,14",
+   "4,13"
+  ],
+  "ok": 1,
+  "why": "Porque π ≈ 3,14159...",
+  "url": "https://science.nasa.gov/universe/stories/quick-reads/cosmic-piece-of-pi/"
+ },
+ {
+  "e": "🔬",
+  "c": "Ciencia",
+  "t": "¿Sabías que en Saturno hay una luna con ríos y lagos?",
+  "x": [
+   "Se llama Titán y es una de las lunas de Saturno.",
+   "Tiene una atmósfera densa, nubes, lluvias, ríos, lagos y mares. ¡Pero hay una diferencia enorme con la Tierra!",
+   "En su superficie no corre agua líquida como en nuestros ríos. Sus lagos contienen principalmente metano y etano líquidos, sustancias que allí pueden encontrarse en estado líquido debido a las temperaturas extremadamente bajas.",
+   "Es uno de los lugares más fascinantes del sistema solar para estudiar cómo funcionan otros mundos."
+  ],
+  "q": "¿Qué líquido se encuentra en los lagos de Titán?",
+  "o": [
+   "Agua",
+   "Metano y etano",
+   "Lava"
+  ],
+  "ok": 1,
+  "why": "Son hidrocarburos líquidos.",
+  "url": "https://science.nasa.gov/saturn/moons/titan/facts/"
+ },
+ {
+  "e": "🏛️",
+  "c": "Historia",
+  "t": "¿Sabías que la imprenta no nació con Gutenberg?",
+  "x": [
+   "Muchas personas asocian la invención de la imprenta con Johannes Gutenberg, en Europa, durante el siglo XV.",
+   "Sin embargo, en China ya existían técnicas de impresión mucho antes. Una de ellas utilizaba bloques de madera tallados para reproducir textos e imágenes.",
+   "Uno de los ejemplos más antiguos de un libro impreso que se conserva es el Sutra del Diamante, fechado en el año 868.",
+   "Gutenberg fue fundamental porque desarrolló y perfeccionó un sistema de impresión con tipos móviles metálicos que facilitó enormemente la producción de libros en Europa.",
+   "La difusión del conocimiento cambió para siempre."
+  ],
+  "q": "¿Dónde existían técnicas de impresión antes de Gutenberg?",
+  "o": [
+   "China",
+   "Brasil",
+   "Australia"
+  ],
+  "ok": 0,
+  "why": "China ya utilizaba técnicas de impresión siglos antes.",
+  "url": "https://www.history.com/articles/printing-press"
+ },
+ {
+  "e": "💰",
+  "c": "Finanzas personales",
+  "t": "¿Sabías que ahorrar no es simplemente guardar lo que sobra?",
+  "x": [
+   "Muchas veces pensamos que primero tenemos que gastar y después, si queda algo, ahorrar.",
+   "Pero existe otra manera de organizar el dinero: considerar el ahorro como una parte del presupuesto desde el comienzo.",
+   "Imaginemos que recibís $30.000 y decidís separar el 10%.",
+   "Eso significa guardar $3.000 y organizar tus gastos con los $27.000 restantes.",
+   "No importa si empezás con un porcentaje pequeño. Lo importante es construir el hábito y tener un objetivo: emergencias, estudios, viajes o proyectos.",
+   "El ahorro necesita planificación, no magia."
+  ],
+  "q": "Si recibís $30.000 y ahorrás el 10%, ¿cuánto separás?",
+  "o": [
+   "$300",
+   "$3.000",
+   "$30.000"
+  ],
+  "ok": 1,
+  "why": "El 10% de 30.000 es 3.000.",
+  "url": "https://usuariofinanciero.bcu.gub.uy/creditos-y-prestamos/presupuesto-familiar/"
+ },
+ {
+  "e": "🌎",
+  "c": "Geografía",
+  "t": "¿Sabías que los continentes se siguen moviendo?",
+  "x": [
+   "Aunque no lo percibimos, la superficie terrestre está en constante transformación.",
+   "La corteza y la parte superior del manto forman grandes placas tectónicas que se desplazan lentamente.",
+   "En algunos lugares chocan, en otros se separan y en otros se deslizan lateralmente.",
+   "Estos movimientos participan en la formación de montañas, volcanes y terremotos.",
+   "Hace millones de años, los continentes estuvieron unidos en un enorme supercontinente llamado Pangea.",
+   "¡El mapa del mundo no siempre fue como lo conocemos!"
+  ],
+  "q": "¿Cómo se llamaba el antiguo supercontinente?",
+  "o": [
+   "Gondwana",
+   "Pangea",
+   "Atlántida"
+  ],
+  "ok": 1,
+  "why": "Pangea reunía gran parte de las tierras emergidas.",
+  "url": "https://education.nationalgeographic.org/resource/mapmaker-tectonic-plates/"
+ },
+ {
+  "e": "🎬",
+  "c": "Cine",
+  "t": "¿Sabías que las primeras películas no tenían sonido sincronizado?",
+  "x": [
+   "En los comienzos del cine, las películas eran mudas: no tenían diálogos grabados que se escucharan junto con las imágenes.",
+   "Pero eso no significa que las proyecciones fueran silenciosas.",
+   "En muchas salas había pianistas, pequeñas orquestas o músicos que acompañaban las escenas en vivo.",
+   "También se utilizaban carteles con textos para mostrar diálogos o explicar lo que estaba sucediendo.",
+   "La música ayudaba a transmitir emociones, crear suspenso y acompañar la acción."
+  ],
+  "q": "¿Cómo se acompañaban muchas películas mudas?",
+  "o": [
+   "Con música en vivo",
+   "Con auriculares inalámbricos",
+   "Con sonido digital"
+  ],
+  "ok": 0,
+  "why": "Los músicos tocaban durante la proyección.",
+  "url": "https://www.elcorteingles.es/entradas/blog/cine-mudo-musica"
+ },
+ {
+  "e": "🌱",
+  "c": "Relajación",
+  "t": "¿Sabías que respirar lentamente puede ayudar a relajarte?",
+  "x": [
+   "Cuando estamos estresados, nuestro cuerpo puede responder aumentando la frecuencia cardíaca, la tensión muscular y el ritmo respiratorio.",
+   "Una práctica sencilla consiste en prestar atención a la respiración y hacerla más lenta y tranquila, sin forzarla.",
+   "Podés probarlo sentado cómodamente: inhalá suavemente, notá cómo se mueve el abdomen y luego soltá el aire despacio.",
+   "No necesitás hacerlo durante mucho tiempo. Unos minutos de pausa pueden ayudarte a cambiar el ritmo de tu día."
+  ],
+  "q": "¿Cuál es una característica de la respiración profunda y tranquila?",
+  "o": [
+   "Se realiza sin prestar atención.",
+   "Se hace de manera lenta y suave.",
+   "Hay que aguantar el aire todo lo posible."
+  ],
+  "ok": 1,
+  "why": "No se trata de competir ni de forzar la respiración.",
+  "url": "https://www.medlineplus.gov/spanish/ency/patientinstructions/000874.htm"
+ },
+ {
+  "e": "🔢",
+  "c": "Matemática",
+  "t": "¿Sabías que el número 1 no es primo?",
+  "x": [
+   "Los números primos son aquellos que tienen exactamente dos divisores positivos: el 1 y el propio número.",
+   "Por ejemplo, 7 es primo porque solamente puede dividirse exactamente entre 1 y 7.",
+   "En cambio, el 8 no es primo porque tiene cuatro divisores: 1, 2, 4 y 8.",
+   "¿Y el 1? Solamente tiene un divisor: él mismo.",
+   "Por eso no cumple la definición de número primo.",
+   "Esta pequeña diferencia es fundamental para construir toda la teoría de los números primos."
+  ],
+  "q": "¿Cuál de estos números es primo?",
+  "o": [
+   "1",
+   "9",
+   "11"
+  ],
+  "ok": 2,
+  "why": "Sus únicos divisores positivos son 1 y 11.",
+  "url": "https://espanol.libretexts.org/Bookshelves/Matematicas/Pre-Algebra/Libro%3A_Prealgebra_(OpenStax)/02%3A_Introducci%C3%B3n_al_Lenguaje_del_%C3%81lgebra/2.08%3A_Encontrar_m%C3%BAltiplos_y_factores_(Parte_2)"
+ },
+ {
+  "e": "🔬",
+  "c": "Ciencia",
+  "t": "¿Sabías que la Luna puede verse de día?",
+  "x": [
+   "Muchas personas relacionan la Luna con la noche, pero también podemos observarla durante el día.",
+   "Esto ocurre porque la Luna refleja la luz del Sol y, dependiendo de su posición respecto a la Tierra y al Sol, puede encontrarse sobre nuestro horizonte durante las horas diurnas.",
+   "No siempre es fácil verla porque la luz del cielo puede dificultar su observación.",
+   "La Luna no produce luz propia: lo que vemos es luz solar reflejada en su superficie."
+  ],
+  "q": "¿Por qué podemos ver la Luna?",
+  "o": [
+   "Porque tiene luz propia.",
+   "Porque refleja la luz solar.",
+   "Porque brilla gracias a las estrellas."
+  ],
+  "ok": 1,
+  "why": "La Luna refleja la luz del Sol.",
+  "url": "https://www.nasa.gov/feature/why-can-you-see-the-moon-during-the-day-we-asked-a-nasa-scientist-episode-19/"
+ },
+ {
+  "e": "🏛️",
+  "c": "Historia",
+  "t": "¿Sabías que el nombre diciembre significa diez?",
+  "x": [
+   "La palabra diciembre proviene del latín decem, que significa diez.",
+   "¿Pero por qué el mes número doce tiene un nombre relacionado con el diez?",
+   "Porque en una antigua versión del calendario romano, el año comenzaba en marzo. Por eso diciembre era originalmente el décimo mes.",
+   "Con el tiempo se incorporaron enero y febrero al comienzo del año y diciembre pasó a ocupar el lugar que conocemos actualmente.",
+   "¡Nuestro calendario conserva huellas de su historia!"
+  ],
+  "q": "¿Qué significa decem?",
+  "o": [
+   "Ocho",
+   "Diez",
+   "Doce"
+  ],
+  "ok": 1,
+  "why": "Decem significa diez en latín.",
+  "url": "https://www.history.com/articles/december-month-history-facts"
+ },
+ {
+  "e": "💰",
+  "c": "Finanzas personales",
+  "t": "¿Sabías que una cuota pequeña no siempre significa un préstamo barato?",
+  "x": [
+   "Cuando queremos financiar una compra, muchas veces miramos solamente cuánto pagaremos por mes.",
+   "Pero hay otros elementos importantes: intereses, comisiones, seguros, gastos administrativos y plazo.",
+   "Imaginá dos préstamos: uno tiene una cuota menor, pero se paga durante más tiempo. El otro tiene una cuota más alta, pero se cancela mucho antes.",
+   "Para comparar correctamente, necesitamos conocer el costo total de cada alternativa.",
+   "La cuota importa, pero no cuenta toda la historia."
+  ],
+  "q": "Para comparar dos préstamos, ¿qué conviene analizar?",
+  "o": [
+   "Solamente la cuota.",
+   "Solamente el nombre del banco.",
+   "El costo total y las condiciones."
+  ],
+  "ok": 2,
+  "why": "Hay que considerar todos los costos y el plazo.",
+  "url": "https://usuariofinanciero.bcu.gub.uy/creditos-y-prestamos/que-tener-en-cuenta-al-tomar-un-credito-o-un-prestamo/"
+ },
+ {
+  "e": "🌎",
+  "c": "Geografía",
+  "t": "¿Sabías que Europa y Asia forman una enorme masa continental continua?",
+  "x": [
+   "Si observamos un mapa, Europa y Asia parecen dos continentes claramente separados.",
+   "Sin embargo, geográficamente forman una gran masa de tierra llamada Eurasia.",
+   "La separación entre ambos continentes responde también a criterios históricos y culturales.",
+   "Por eso, la cantidad de continentes que se reconocen puede variar según el modelo geográfico utilizado.",
+   "¡Hasta una pregunta aparentemente sencilla como cuántos continentes hay puede tener más de una respuesta según el criterio!"
+  ],
+  "q": "¿Cómo se llama la gran masa continental formada por Europa y Asia?",
+  "o": [
+   "Eurasia",
+   "Oceanía",
+   "Gondwana"
+  ],
+  "ok": 0,
+  "why": "Eurasia es la gran masa continental continua.",
+  "url": "https://education.nationalgeographic.org/resource/Continent/?hl=en_US"
+ },
+ {
+  "e": "🎬",
+  "c": "Cine",
+  "t": "¿Sabías que el cine puede hacernos creer que una escena sucede en un solo lugar, aunque se haya filmado en varios?",
+  "x": [
+   "Una película no necesariamente se graba siguiendo el orden en que vemos las escenas.",
+   "El montaje cinematográfico selecciona y organiza los planos para construir una historia.",
+   "Una conversación puede filmarse desde distintos ángulos, en momentos diferentes y hasta en días separados.",
+   "Después, durante la edición, esas imágenes se combinan para que parezcan parte de una misma situación continua.",
+   "El montaje también permite crear suspenso, acelerar el ritmo o sorprender al espectador."
+  ],
+  "q": "¿Cómo se llama el proceso de seleccionar y organizar los planos de una película?",
+  "o": [
+   "Montaje",
+   "Vestuario",
+   "Maquillaje"
+  ],
+  "ok": 0,
+  "why": "El montaje organiza las imágenes para construir la narración.",
+  "url": "https://cinepremiere.com.mx/montaje-cinematografico-historia-tipos.html"
+ },
+ {
+  "e": "🌱",
+  "c": "Relajación",
+  "t": "¿Sabías que descansar también forma parte del aprendizaje?",
+  "x": [
+   "Mientras dormimos, nuestro cerebro continúa trabajando.",
+   "El sueño participa en procesos relacionados con la memoria, el aprendizaje y la recuperación del organismo.",
+   "Por eso, estudiar durante horas sin descansar no necesariamente es la mejor estrategia.",
+   "Dormir adecuadamente ayuda a consolidar información y a mantener la atención durante el día.",
+   "Descansar no es perder tiempo: también es parte del proceso de aprender."
+  ],
+  "q": "¿Qué función cumple el sueño?",
+  "o": [
+   "Interrumpe toda actividad cerebral.",
+   "Ayuda a consolidar recuerdos.",
+   "Impide aprender información nueva."
+  ],
+  "ok": 1,
+  "why": "El sueño participa en la memoria y el aprendizaje.",
+  "url": "https://medlineplus.gov/spanish/healthysleep.html"
+ },
+ {
+  "e": "🔢",
+  "c": "Matemática",
+  "t": "¿Sabías que un porcentaje siempre representa una parte de cien?",
+  "x": [
+   "La palabra porcentaje significa literalmente «por cada cien».",
+   "Por eso, cuando decimos 25%, estamos hablando de 25 partes de cada 100.",
+   "Pero también podemos expresarlo como fracción: 25/100.",
+   "Y si simplificamos, obtenemos 1/4.",
+   "Esto permite relacionar porcentajes, fracciones y números decimales.",
+   "Por ejemplo, el 25% de $800 es $200.",
+   "Los porcentajes aparecen en descuentos, impuestos, estadísticas, intereses y muchísimas situaciones cotidianas."
+  ],
+  "q": "¿Cuál es la fracción equivalente al 25%?",
+  "o": [
+   "1/2",
+   "1/3",
+   "1/4"
+  ],
+  "ok": 2,
+  "why": "25/100 se simplifica dividiendo numerador y denominador entre 25.",
+  "url": "https://espanol.libretexts.org/Bookshelves/Matematicas/Pre-Algebra/Libro%3A_Prealgebra_(OpenStax)/06%3A_Porcentaje"
+ },
+ {
+  "e": "🔬",
+  "c": "Ciencia",
+  "t": "¿Sabías que el color del cielo tiene una explicación física?",
+  "x": [
+   "La luz del Sol parece blanca, pero en realidad está compuesta por distintos colores.",
+   "Cuando atraviesa la atmósfera, interactúa con las moléculas del aire.",
+   "La luz azul se dispersa más que otros colores de la luz visible, por eso llega a nuestros ojos desde muchas direcciones y vemos el cielo azul.",
+   "Al atardecer, la luz solar atraviesa una mayor cantidad de atmósfera antes de llegar a nosotros. Parte de la luz azul se dispersa y predominan tonos rojizos y anaranjados.",
+   "¡Un espectáculo cotidiano explicado por la física!"
+  ],
+  "q": "¿Por qué vemos azul el cielo durante el día?",
+  "o": [
+   "Porque el océano refleja su color.",
+   "Porque la atmósfera dispersa más la luz azul.",
+   "Porque el Sol emite solamente luz azul."
+  ],
+  "ok": 1,
+  "why": "Es un fenómeno llamado dispersión de Rayleigh.",
+  "url": "https://spaceplace.nasa.gov/blue-sky/sp/"
+ },
+ {
+  "e": "🏛️",
+  "c": "Historia",
+  "t": "¿Sabías que los antiguos romanos tenían calefacción por el suelo?",
+  "x": [
+   "Mucho antes de los sistemas modernos de calefacción, los romanos desarrollaron una técnica llamada hipocausto.",
+   "Consistía en hacer circular aire caliente por espacios ubicados debajo del piso y, en algunos casos, por conductos dentro de las paredes.",
+   "Este sistema se utilizaba especialmente en baños públicos y construcciones importantes.",
+   "La ingeniería romana no solamente construyó caminos, puentes y acueductos: también buscó soluciones para hacer más confortables sus edificios."
+  ],
+  "q": "¿Cómo se llamaba el antiguo sistema romano de calefacción?",
+  "o": [
+   "Hipocausto",
+   "Telégrafo",
+   "Astrolabio"
+  ],
+  "ok": 0,
+  "why": "El hipocausto calentaba los espacios desde debajo del piso.",
+  "url": "https://www.britannica.com/technology/hypocaust"
+ },
+ {
+  "e": "💰",
+  "c": "Finanzas personales",
+  "t": "¿Sabías que la inflación puede hacer que tu dinero compre menos?",
+  "x": [
+   "Imaginemos que hoy tenés $1.000 y con ellos podés comprar diez productos de $100 cada uno.",
+   "Si los precios aumentan y cada producto pasa a costar $125, esos mismos $1.000 ahora alcanzan para comprar solamente ocho.",
+   "El dinero sigue siendo $1.000, pero perdió poder adquisitivo.",
+   "La inflación es el aumento generalizado y sostenido de los precios de bienes y servicios.",
+   "Por eso, cuando analizamos nuestros ingresos, ahorros y objetivos, también debemos considerar la evolución de los precios."
+  ],
+  "q": "Si los precios suben y tus ingresos permanecen iguales, ¿qué sucede con tu poder de compra?",
+  "o": [
+   "Aumenta.",
+   "Disminuye.",
+   "No cambia nunca."
+  ],
+  "ok": 1,
+  "why": "Con el mismo dinero podés comprar menos.",
+  "url": "https://www.bcu.gub.uy/Politica-Economica-y-Mercados/Paginas/La-inflacion-y-sus-expectativas.aspx"
+ },
+ {
+  "e": "🌎",
+  "c": "Geografía",
+  "t": "¿Sabías que el desierto más grande del mundo no es el Sahara?",
+  "x": [
+   "Cuando pensamos en desiertos, generalmente imaginamos dunas de arena y temperaturas altísimas.",
+   "Pero un desierto se define principalmente por la escasez de precipitaciones, no por el calor.",
+   "Por eso, la Antártida también es un desierto: recibe muy pocas precipitaciones y tiene enormes extensiones de hielo.",
+   "De hecho, es el desierto más grande del planeta.",
+   "El Sahara es el desierto cálido más grande del mundo, pero no el mayor de todos."
+  ],
+  "q": "¿Cuál es el desierto más grande del mundo?",
+  "o": [
+   "Sahara",
+   "Antártida",
+   "Gobi"
+  ],
+  "ok": 1,
+  "why": "La Antártida es un desierto polar.",
+  "url": "https://billiken.lat/el-mundo/por-que-la-antartida-es-considerada-el-desierto-mas-grande-del-mundo/"
+ },
+ {
+  "e": "🎬",
+  "c": "Cine",
+  "t": "¿Sabías que una película puede tener varios finales antes de llegar al cine?",
+  "x": [
+   "Durante la producción de una película pueden grabarse escenas alternativas.",
+   "Los directores y editores trabajan con diferentes posibilidades narrativas y pueden modificar el desenlace durante el proceso de montaje.",
+   "A veces una película termina de una manera diferente a la que se había pensado inicialmente.",
+   "También existen versiones extendidas, escenas eliminadas y finales alternativos que aparecen en ediciones especiales.",
+   "La película que vemos es el resultado de muchas decisiones creativas."
+  ],
+  "q": "¿Qué es un final alternativo?",
+  "o": [
+   "Una versión diferente del desenlace.",
+   "Una película sin principio.",
+   "Una escena grabada sin actores."
+  ],
+  "ok": 0,
+  "why": "Es otra posibilidad de cierre de la historia.",
+  "url": "https://guides.justwatch.com/es/peliculas-con-finales-alternativos"
+ },
+ {
+  "e": "🌱",
+  "c": "Relajación",
+  "t": "¿Sabías que caminar puede ser una pausa mental?",
+  "x": [
+   "No siempre necesitamos una actividad complicada para desconectarnos.",
+   "Una caminata tranquila puede permitirnos cambiar de ambiente, observar lo que nos rodea y apartar por un momento la atención de las preocupaciones cotidianas.",
+   "También puede ser una oportunidad para dejar el teléfono en el bolsillo y prestar atención a los sonidos, los colores y el movimiento del entorno.",
+   "No hace falta alcanzar una meta ni medir cada paso.",
+   "A veces, simplemente caminar y disfrutar alcanza."
+  ],
+  "q": "¿Cuál puede ser un beneficio de una caminata tranquila?",
+  "o": [
+   "Cambiar de ambiente y despejar la mente.",
+   "Aumentar obligatoriamente el estrés.",
+   "Evitar cualquier forma de descanso."
+  ],
+  "ok": 0,
+  "why": "Una pausa activa puede ayudar a manejar el estrés.",
+  "url": "https://medlineplus.gov/spanish/ency/article/001942.htm"
+ },
+ {
+  "e": "🔢",
+  "c": "Matemática",
+  "t": "¿Sabías que las matemáticas pueden ayudarte a detectar una oferta engañosa?",
+  "x": [
+   "Imaginá que un producto cuesta $1.000 y tiene un descuento del 20%.",
+   "El precio baja $200 y queda en $800.",
+   "Pero si después aumenta un 20%, no vuelve a costar $1.000.",
+   "El 20% de $800 es $160, por lo que el nuevo precio será $960.",
+   "¡El mismo porcentaje aplicado sobre bases diferentes produce resultados diferentes!",
+   "Por eso, cuando analizamos aumentos y descuentos consecutivos, no podemos simplemente sumarlos o restarlos como si fueran equivalentes."
+  ],
+  "q": "Un producto de $1.000 baja 20% y luego sube 20%. ¿Cuánto cuesta al final?",
+  "o": [
+   "$1.000",
+   "$960",
+   "$800"
+  ],
+  "ok": 1,
+  "why": "Primero queda en $800 y luego aumenta $160.",
+  "url": "https://www.minedu.gob.pe/somospromo/pdf/preparacion/razonamiento-matematico/rm-porcentajes-parte-2.pdf"
+ },
+ {
+  "e": "🔬",
+  "c": "Ciencia",
+  "t": "¿Sabías que un día en Venus dura más que un año en Venus?",
+  "x": [
+   "Venus tiene un movimiento de rotación extremadamente lento.",
+   "Tarda aproximadamente 243 días terrestres en completar una vuelta sobre su eje.",
+   "Sin embargo, tarda unos 225 días terrestres en completar una órbita alrededor del Sol.",
+   "Es decir, su período de rotación es más largo que su período orbital.",
+   "Además, Venus rota en sentido contrario al de la mayoría de los planetas del sistema solar.",
+   "¡Un planeta con un calendario muy particular!"
+  ],
+  "q": "¿Qué tarda más en Venus?",
+  "o": [
+   "Completar una vuelta alrededor del Sol.",
+   "Completar una rotación sobre su eje.",
+   "Ambas duran lo mismo."
+  ],
+  "ok": 1,
+  "why": "Su rotación dura aproximadamente 243 días terrestres.",
+  "url": "https://science.nasa.gov/venus/"
+ },
+ {
+  "e": "🏛️",
+  "c": "Historia",
+  "t": "¿Sabías que Cleopatra vivió más cerca de la llegada del hombre a la Luna que de la construcción de las pirámides?",
+  "x": [
+   "Puede parecer extraño, pero las fechas históricas nos ayudan a dimensionar el paso del tiempo.",
+   "La Gran Pirámide de Guiza fue construida alrededor del año 2560 a. C.",
+   "Cleopatra VII vivió en el siglo I a. C., mientras que el ser humano llegó a la Luna en 1969.",
+   "Por lo tanto, entre Cleopatra y la llegada a la Luna hay menos tiempo que entre Cleopatra y la construcción de la Gran Pirámide.",
+   "La historia no es solamente recordar fechas: también es aprender a relacionarlas."
+  ],
+  "q": "¿Con cuál de estos acontecimientos estuvo temporalmente más cerca Cleopatra?",
+  "o": [
+   "La construcción de la Gran Pirámide.",
+   "La llegada del hombre a la Luna.",
+   "Ambos ocurrieron en su época."
+  ],
+  "ok": 1,
+  "why": "La distancia temporal hasta 1969 fue menor.",
+  "url": "https://www.britannica.com/biography/Cleopatra-queen-of-Egypt"
+ },
+ {
+  "e": "💰",
+  "c": "Finanzas personales",
+  "t": "¿Sabías que el interés compuesto puede hacer crecer tus ahorros?",
+  "x": [
+   "Cuando ahorrás y recibís intereses, esos intereses pueden sumarse al capital inicial.",
+   "En el siguiente período, los intereses se calculan sobre el nuevo monto.",
+   "Imaginemos $1.000 con una tasa hipotética del 10% anual.",
+   "Al terminar el primer año tendrás $1.100.",
+   "Si dejás ese dinero invertido y se mantiene la misma tasa, el segundo año los intereses se calcularán sobre $1.100 y no solamente sobre los $1.000 originales.",
+   "Eso es el interés compuesto: los intereses también pueden generar intereses."
+  ],
+  "q": "¿Qué caracteriza al interés compuesto?",
+  "o": [
+   "Se calcula siempre sobre el capital inicial.",
+   "Los intereses se incorporan al capital.",
+   "No genera intereses."
+  ],
+  "ok": 1,
+  "why": "Los intereses acumulados pasan a formar parte de la base de cálculo.",
+  "url": "https://usuariofinanciero.bcu.gub.uy/tasas/que-es-el-interes/"
+ },
+ {
+  "e": "🌎",
+  "c": "Geografía",
+  "t": "¿Sabías que el río Amazonas tiene una enorme influencia sobre el clima y los ecosistemas?",
+  "x": [
+   "El Amazonas es uno de los sistemas fluviales más importantes del planeta.",
+   "Su cuenca abarca territorios de varios países sudamericanos y alberga una biodiversidad extraordinaria.",
+   "El río transporta enormes cantidades de agua dulce y forma parte de un sistema natural que influye en los ciclos del agua, la vegetación y el clima regional.",
+   "Además, la selva amazónica es hogar de una diversidad impresionante de especies animales y vegetales.",
+   "No es solamente un río: es parte de uno de los ecosistemas más importantes del mundo."
+  ],
+  "q": "¿En qué continente se encuentra la cuenca del Amazonas?",
+  "o": [
+   "África",
+   "Asia",
+   "América del Sur"
+  ],
+  "ok": 2,
+  "why": "Su cuenca se extiende por América del Sur.",
+  "url": "https://ebsco.com/research-starters/geology/amazon-river-basin"
+ },
+ {
+  "e": "🎬",
+  "c": "Cine",
+  "t": "¿Sabías que los efectos especiales existían mucho antes de las computadoras?",
+  "x": [
+   "En los primeros años del cine ya se utilizaban trucos para crear imágenes sorprendentes.",
+   "Uno de los pioneros fue Georges Méliès, que experimentó con técnicas como la sustitución de objetos, las exposiciones múltiples y los escenarios teatrales.",
+   "Gracias a estos recursos podía hacer desaparecer personajes, transformar objetos y crear mundos fantásticos.",
+   "Hoy tenemos efectos digitales extraordinarios, pero muchas de las ideas originales del cine fantástico nacieron con recursos ópticos y mecánicos."
+  ],
+  "q": "¿Quién fue uno de los pioneros de los efectos especiales cinematográficos?",
+  "o": [
+   "Georges Méliès",
+   "Isaac Newton",
+   "Charles Darwin"
+  ],
+  "ok": 0,
+  "why": "Méliès fue un pionero de los trucos cinematográficos.",
+  "url": "https://artsandculture.google.com/story/CQXRJW0P8DelIg"
+ },
+ {
+  "e": "🌱",
+  "c": "Relajación",
+  "t": "¿Sabías que no siempre necesitamos estar haciendo algo para aprovechar el tiempo?",
+  "x": [
+   "Vivimos rodeados de actividades, horarios y notificaciones.",
+   "Pero dejar un espacio sin obligaciones también puede ser valioso.",
+   "Leer unas páginas, escuchar música, mirar el cielo o sentarse unos minutos sin hacer nada productivo puede ayudarnos a bajar el ritmo.",
+   "El descanso no tiene que convertirse en otra tarea que cumplir.",
+   "No hay que medirlo, competir ni hacerlo perfecto.",
+   "A veces, el mejor plan del domingo es no tener un plan."
+  ],
+  "q": "¿Cuál de estas actividades puede ser una pausa consciente?",
+  "o": [
+   "Revisar notificaciones sin parar.",
+   "Escuchar música tranquilamente.",
+   "Completar varias tareas al mismo tiempo."
+  ],
+  "ok": 1,
+  "why": "Dedicar atención a una actividad tranquila puede ayudar a desconectar.",
+  "url": "https://medlineplus.gov/spanish/howtoimprovementalhealth.html"
+ },
+ {
+  "e": "🔢",
+  "c": "Matemática",
+  "t": "¿Sabías que el cero no siempre existió como número?",
+  "x": [
+   "Durante la historia, distintas civilizaciones desarrollaron sistemas para representar cantidades.",
+   "El cero fue un avance fundamental porque permitió representar la ausencia de una cantidad y también ocupar una posición dentro del sistema de numeración.",
+   "En el sistema decimal, por ejemplo, no significan lo mismo 25, 205 y 250.",
+   "El cero permite distinguir esas posiciones.",
+   "Su desarrollo y difusión transformaron las matemáticas, el comercio, la astronomía y, mucho después, la informática."
+  ],
+  "q": "¿Qué función cumple el cero en el número 205?",
+  "o": [
+   "Indica que no hay decenas.",
+   "Indica que no hay centenas.",
+   "Indica que no hay unidades."
+  ],
+  "ok": 0,
+  "why": "Hay 2 centenas, 0 decenas y 5 unidades.",
+  "url": "https://www.britannica.com/science/zero-mathematics"
+ },
+ {
+  "e": "🔬",
+  "c": "Ciencia",
+  "t": "¿Sabías que los pulpos tienen tres corazones?",
+  "x": [
+   "Los pulpos poseen tres corazones: dos bombean sangre hacia las branquias y el tercero la distribuye hacia el resto del cuerpo.",
+   "Además, su sangre es azulada debido a una proteína llamada hemocianina, que utiliza cobre para transportar oxígeno.",
+   "Es una adaptación interesante para un animal que vive en ambientes marinos y que tiene una anatomía muy diferente a la nuestra.",
+   "¡La naturaleza está llena de soluciones sorprendentes!"
+  ],
+  "q": "¿Cuántos corazones tiene un pulpo?",
+  "o": [
+   "Uno",
+   "Dos",
+   "Tres"
+  ],
+  "ok": 2,
+  "why": "Tiene tres corazones con funciones diferentes.",
+  "url": "https://www.smithsonianmag.com/science-nature/ten-wild-facts-about-octopuses-they-have-three-hearts-big-brains-and-blue-blood-7625828/"
+ },
+ {
+  "e": "🏛️",
+  "c": "Historia",
+  "t": "¿Sabías que la Biblioteca de Alejandría fue uno de los grandes centros del conocimiento antiguo?",
+  "x": [
+   "En el antiguo Egipto existió una institución dedicada a reunir y estudiar textos de diferentes pueblos y culturas.",
+   "La Biblioteca de Alejandría formaba parte de un proyecto cultural impulsado por los gobernantes de la dinastía ptolemaica.",
+   "Se convirtió en un importante centro de investigación, donde trabajaron estudiosos de distintas disciplinas.",
+   "Aunque su historia está rodeada de relatos y debates, representa una idea que sigue vigente: conservar, compartir y producir conocimiento es fundamental para una sociedad."
+  ],
+  "q": "¿En qué país se encontraba la antigua Biblioteca de Alejandría?",
+  "o": [
+   "Grecia",
+   "Egipto",
+   "Italia"
+  ],
+  "ok": 1,
+  "why": "Alejandría es una ciudad de Egipto.",
+  "url": "https://www.britannica.com/topic/Library-of-Alexandria"
+ }
+];
+
+// ===== QUÉ TEMA TOCA =====
+// Para revisar cualquier día sin esperar: agregá ?ver=5 al final de la dirección
+const hoy = new Date();
+const dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - FECHA_INICIO) / 86400000);
+const ver = Number(new URLSearchParams(location.search).get("ver"));
+const indice = (Number.isInteger(ver) && ver >= 1 && ver <= TEMAS.length) ? ver - 1 : dias;
+const tema = TEMAS[indice];
+const clave = "sabiasque-" + indice;
+const pantalla = document.getElementById("pantalla");
+
+document.getElementById("fecha").textContent =
+  hoy.toLocaleDateString("es-UY", {weekday:"long", day:"numeric", month:"long"});
+
+// El navegador puede bloquear el guardado: por eso va con try
+function guardar(datos){ try{ localStorage.setItem(clave, JSON.stringify(datos)); }catch(e){} }
+function leer(){ try{ return JSON.parse(localStorage.getItem(clave)) || {}; }catch(e){ return {}; } }
+let estado = leer();
+
+// Crea un elemento y lo agrega a la pantalla
+function agregar(etiqueta, texto, clase){
+  const el = document.createElement(etiqueta);
+  el.textContent = texto;
+  if (clase) el.className = clase;
+  pantalla.appendChild(el);
+  return el;
+}
+function boton(texto, accion, clase){ agregar("button", texto, clase).onclick = accion; }
+function limpiar(){ pantalla.innerHTML = ""; window.scrollTo(0, 0); }
+
+// ===== PANTALLAS =====
+function tarjeta(){
+  limpiar();
+  agregar("p", tema.e + " " + tema.c);
+  agregar("h2", tema.t);
+  tema.x.forEach(parrafo => agregar("p", parrafo));
+  const a = agregar("a", "📖 Leer más", "boton");
+  a.href = tema.url; a.target = "_blank"; a.rel = "noopener";
+  boton(estado.fin ? "Volver a mi respuesta" : "Ya lo leí ✓", estado.fin ? final : pregunta, "principal");
+}
+
+function pregunta(){
+  limpiar();
+  agregar("p", "Una preguntita");
+  agregar("h2", tema.q);
+  // Las opciones se muestran en orden al azar
+  tema.o.map((texto, i) => ({texto, i}))
+    .sort(() => Math.random() - 0.5)
+    .forEach(op => boton(op.texto, () => responder(op.i)));
+}
+
+function responder(i){
+  if (i === tema.ok){ estado.fin = "bien"; guardar(estado); return final(); }
+  estado.errores = (estado.errores || 0) + 1;
+  if (estado.errores >= 2){ estado.fin = "mostrada"; guardar(estado); return final(); }
+  guardar(estado);
+  limpiar();
+  agregar("h2", "Mmm... capaz te apuraste 😉");
+  agregar("p", "¿Lo leés de nuevo?");
+  boton("📖 Volver a leer", tarjeta, "principal");
+}
+
+function final(){
+  limpiar();
+  agregar("h2", estado.fin === "bien" ? "¡Bien!" : "Esta vez era así:");
+  agregar("p", "✔ " + tema.o[tema.ok]);
+  agregar("p", tema.why);
+  const enlace = location.href.split("?")[0];
+  const mensaje = tema.e + " " + tema.t + (enlace.startsWith("http") ? "\n" + enlace : "");
+  const a = agregar("a", "Compartir por WhatsApp", "boton principal");
+  a.href = "https://wa.me/?text=" + encodeURIComponent(mensaje); a.target = "_blank"; a.rel = "noopener";
+  boton("Volver a leer", tarjeta);
+  agregar("p", indice < TEMAS.length - 1 ? "Mañana hay otro" : "¡Llegaste al último!");
+}
+
+if (tema){
+  document.getElementById("recuadro").style.borderColor = COLORES[tema.c];
+  estado.fin ? final() : tarjeta();
+} else {
+  agregar("h2", indice < 0 ? "Pronto empezamos 🌱" : "Se vienen temas nuevos 🌱");
+}
+</script>
+</body>
+</html>
