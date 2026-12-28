@@ -8,7 +8,7 @@
 <style>
   :root{ --amarillo:#FFF6CC; --bordo:#6E1832; }
   *{ box-sizing:border-box; margin:0; padding:0; }
-  body{ font-family:'EB Garamond', Georgia, serif; background:var(--amarillo); color:#3A1420;
+  body{ font-family:'EB Garamond', Georgia, serif; background:#FFFFFF; color:#3A1420;
         min-height:100vh; display:flex; justify-content:center; align-items:flex-start; padding:20px 14px; font-size:20px; line-height:1.45; }
   main{ width:100%; max-width:440px; background:#FFFDF5; border-radius:16px; overflow:hidden; box-shadow:0 6px 20px #6E183222; }
   /* Doble borde: bordó por fuera (fijo) y una segunda línea según la categoría */
@@ -22,6 +22,13 @@
   button, .boton{ display:block; width:100%; margin-top:12px; padding:13px; font:600 20px 'EB Garamond', Georgia, serif;
           border-radius:10px; border:2px solid var(--bordo); background:#FFFDF5; color:var(--bordo); cursor:pointer; text-align:center; text-decoration:none; }
   .principal{ background:var(--bordo); color:#FFF6CC; }
+  .mes{ margin:14px 0 6px; font-weight:600; color:var(--bordo); text-align:center; }
+  .calendario{ display:grid; grid-template-columns:repeat(7, 1fr); gap:5px; text-align:center; align-items:center; }
+  .calendario .semana{ font-size:16px; font-weight:600; }
+  .calendario .apagado{ color:#C9B8B0; padding:8px 0; }
+  .calendario .dia{ margin:0; padding:6px 0; min-height:42px; font-size:17px; border-width:3px; border-radius:8px; }
+  .calendario .hoy{ background:var(--bordo); color:#FFF6CC; }
+  .nota{ font-size:16px; margin-top:12px; }
 </style>
 </head>
 <body>
@@ -705,18 +712,23 @@ const TEMAS = [
 const hoy = new Date();
 const dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - FECHA_INICIO) / 86400000);
 const ver = Number(new URLSearchParams(location.search).get("ver"));
-const indice = (Number.isInteger(ver) && ver >= 1 && ver <= TEMAS.length) ? ver - 1 : dias;
-const tema = TEMAS[indice];
-const clave = "sabiasque-" + indice;
+const indiceHoy = (Number.isInteger(ver) && ver >= 1 && ver <= TEMAS.length) ? ver - 1 : dias;
 const pantalla = document.getElementById("pantalla");
 
-document.getElementById("fecha").textContent =
-  hoy.toLocaleDateString("es-UY", {weekday:"long", day:"numeric", month:"long"});
+// El tema que se está mostrando (puede ser el de hoy o uno anterior)
+let indice, tema, clave, estado;
+
+// Fecha en la que salió (o sale) el tema número i
+function fechaDe(i){
+  return new Date(FECHA_INICIO.getFullYear(), FECHA_INICIO.getMonth(), FECHA_INICIO.getDate() + i);
+}
+function fechaLarga(fecha){
+  return fecha.toLocaleDateString("es-UY", {weekday:"long", day:"numeric", month:"long"});
+}
 
 // El navegador puede bloquear el guardado: por eso va con try
 function guardar(datos){ try{ localStorage.setItem(clave, JSON.stringify(datos)); }catch(e){} }
-function leer(){ try{ return JSON.parse(localStorage.getItem(clave)) || {}; }catch(e){ return {}; } }
-let estado = leer();
+function leer(k){ try{ return JSON.parse(localStorage.getItem(k)) || {}; }catch(e){ return {}; } }
 
 // Crea un elemento y lo agrega a la pantalla
 function agregar(etiqueta, texto, clase){
@@ -738,6 +750,7 @@ function tarjeta(){
   const a = agregar("a", "📖 Leer más", "boton");
   a.href = tema.url; a.target = "_blank"; a.rel = "noopener";
   boton(estado.fin ? "Volver a mi respuesta" : "Ya lo leí ✓", estado.fin ? final : pregunta, "principal");
+  botonesDeFechas();
 }
 
 function pregunta(){
@@ -771,14 +784,84 @@ function final(){
   const a = agregar("a", "Compartir por WhatsApp", "boton principal");
   a.href = "https://wa.me/?text=" + encodeURIComponent(mensaje); a.target = "_blank"; a.rel = "noopener";
   boton("Volver a leer", tarjeta);
-  agregar("p", indice < TEMAS.length - 1 ? "Mañana hay otro" : "¡Llegaste al último!");
+  if (indice === indiceHoy) agregar("p", indice < TEMAS.length - 1 ? "Mañana hay otro" : "¡Llegaste al último!");
+  botonesDeFechas();
 }
 
-if (tema){
+// ===== POR SI TE LO PERDISTE =====
+// Solo se pueden abrir fechas anteriores a hoy: los temas futuros no se adelantan
+function cantidadAnteriores(){ return Math.max(0, Math.min(dias, TEMAS.length)); }
+
+function botonesDeFechas(){
+  if (indice !== indiceHoy && TEMAS[indiceHoy]) boton("Volver al de hoy", () => abrir(indiceHoy));
+  if (cantidadAnteriores() > 0) boton("🗓 Por si te lo perdiste...", lista);
+}
+
+// Calendario: se puede tocar cualquier día ya publicado
+function lista(){
+  limpiar();
+  document.getElementById("fecha").textContent = "Elegí un día";
+  agregar("h2", "Por si te lo perdiste...");
+
+  // Último tema publicado (el de hoy, o el último si ya se terminaron)
+  const ultimo = Math.min(dias, TEMAS.length - 1);
+  // Un calendario por mes, empezando por el más reciente
+  let mes = new Date(fechaDe(ultimo).getFullYear(), fechaDe(ultimo).getMonth(), 1);
+  const primerMes = new Date(FECHA_INICIO.getFullYear(), FECHA_INICIO.getMonth(), 1);
+  while (mes >= primerMes){
+    dibujarMes(mes);
+    mes = new Date(mes.getFullYear(), mes.getMonth() - 1, 1);
+  }
+  agregar("p", "✓ = ya leído", "nota");
+  if (TEMAS[indiceHoy]) boton("Volver al de hoy", () => abrir(indiceHoy), "principal");
+}
+
+function dibujarMes(mes){
+  const nombre = mes.toLocaleDateString("es-UY", {month:"long", year:"numeric"});
+  agregar("p", nombre.charAt(0).toUpperCase() + nombre.slice(1), "mes");
+  const grilla = agregar("div", "", "calendario");
+  function celda(etiqueta, texto, clase){
+    const el = document.createElement(etiqueta);
+    el.textContent = texto;
+    el.className = clase;
+    grilla.appendChild(el);
+    return el;
+  }
+  ["L","M","M","J","V","S","D"].forEach(d => celda("span", d, "semana"));
+  // Espacios vacíos hasta el día de la semana en que empieza el mes (lunes primero)
+  for (let v = 0; v < (mes.getDay() + 6) % 7; v++) celda("span", "", "");
+
+  const cantidad = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate();
+  for (let n = 1; n <= cantidad; n++){
+    const fecha = new Date(mes.getFullYear(), mes.getMonth(), n);
+    const i = Math.round((fecha - FECHA_INICIO) / 86400000);
+    if (i < 0 || i > dias || i >= TEMAS.length){ celda("span", n, "apagado"); continue; }
+    const leido = leer("sabiasque-" + i).fin;
+    const dia = celda("button", leido ? n + " ✓" : n, i === dias ? "dia hoy" : "dia");
+    dia.style.borderColor = COLORES[TEMAS[i].c];
+    dia.setAttribute("aria-label", fechaLarga(fecha) + ", " + TEMAS[i].c + (leido ? ", leído" : ""));
+    dia.onclick = () => abrir(i);
+  }
+}
+
+// Muestra el tema número i
+function abrir(i){
+  indice = i;
+  tema = TEMAS[i];
+  clave = "sabiasque-" + i;
+  estado = leer(clave);
+  document.getElementById("fecha").textContent = fechaLarga(i === indiceHoy ? hoy : fechaDe(i));
   document.getElementById("recuadro").style.borderColor = COLORES[tema.c];
   estado.fin ? final() : tarjeta();
+}
+
+if (TEMAS[indiceHoy]){
+  abrir(indiceHoy);
 } else {
-  agregar("h2", indice < 0 ? "Pronto empezamos 🌱" : "Se vienen temas nuevos 🌱");
+  indice = indiceHoy;
+  document.getElementById("fecha").textContent = fechaLarga(hoy);
+  agregar("h2", indiceHoy < 0 ? "Pronto empezamos 🌱" : "Se vienen temas nuevos 🌱");
+  botonesDeFechas();
 }
 </script>
 </body>
